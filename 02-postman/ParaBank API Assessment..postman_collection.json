@@ -1,0 +1,495 @@
+{
+  "info": {
+    "_postman_id": "87d28450-d138-4cae-8f2c-06c1e1bf8416",
+    "name": "ParaBank API Assessment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "42407873"
+  },
+  "item": [
+    {
+      "name": "01 Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('customerId', '');",
+              "",
+              "pm.test('Login returns HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Login responds in under 3 seconds', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "",
+              "pm.test('Response contains the expected customer and a numeric ID', function () {",
+              "    pm.response.to.have.status(200);",
+              "",
+              "    const customer = pm.response.json();",
+              "",
+              "    pm.expect(customer.id).to.be.a('number').and.to.be.above(0);",
+              "    pm.expect(customer.firstName.trim()).to.equal(pm.environment.get('expectedFirstName'));",
+              "    pm.expect(customer.lastName).to.equal(pm.environment.get('expectedLastName'));",
+              "",
+              "    pm.environment.set('customerId', String(customer.id));",
+              "",
+              "});",
+              "if (!pm.environment.get('customerId')) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login/{{username}}/{{password}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login",
+            "{{username}}",
+            "{{password}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 List Accounts",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('fromAccountId', '');",
+              "pm.environment.set('toAccountId', '');",
+              "",
+              "pm.test('List Accounts returns HTTP 200 in under 3 seconds', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "",
+              "pm.test('Accounts belong to the verified customer and have the required fields', function () {",
+              "    pm.response.to.have.status(200);",
+              "",
+              "    const accounts = pm.response.json();",
+              "    const customerId = Number(pm.environment.get('customerId'));",
+              "",
+              "    pm.expect(accounts).to.be.an('array').that.is.not.empty;",
+              "",
+              "    accounts.forEach(function (account) {",
+              "        pm.expect(account.id).to.be.a('number').and.to.be.above(0);",
+              "        pm.expect(account.customerId).to.equal(customerId);",
+              "        pm.expect(account.type).to.be.a('string');",
+              "        pm.expect(account.balance).to.be.a('number');",
+              "    });",
+              "",
+              "    pm.environment.set('fromAccountId', String(accounts[0].id));",
+              "",
+              "    const secondAccount = accounts.find(account => account.id !== accounts[0].id);",
+              "    if (secondAccount) {",
+              "        pm.environment.set('toAccountId', String(secondAccount.id));",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/customers/{{customerId}}/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "customers",
+            "{{customerId}}",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 Get Accounts",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('fromBalanceBefore', '');",
+              "",
+              "pm.test('Get Account returns HTTP 200 in under 3 seconds', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "",
+              "pm.test('The response matches the selected account and includes its balance', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const account = pm.response.json();",
+              "",
+              "    pm.expect(account.id).to.equal(Number(pm.environment.get('fromAccountId')));",
+              "    pm.expect(account.customerId).to.equal(Number(pm.environment.get('customerId')));",
+              "    pm.expect(account.type).to.be.a('string');",
+              "    pm.expect(account.balance).to.be.a('number');",
+              "",
+              "    pm.environment.set('fromBalanceBefore', String(account.balance));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/{{fromAccountId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "{{fromAccountId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 List Transactions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('List Transactions returns HTTP 200 in under 3 seconds', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "",
+              "pm.test('Transactions belong to the selected account and have the required fields', function () {",
+              "    pm.response.to.have.status(200);",
+              "",
+              "    const transactions = pm.response.json();",
+              "    const accountId = Number(pm.environment.get('fromAccountId'));",
+              "",
+              "    pm.expect(transactions).to.be.an('array');",
+              "",
+              "    transactions.forEach(function (transaction) {",
+              "        pm.expect(transaction.id).to.be.a('number');",
+              "        pm.expect(transaction.accountId).to.equal(accountId);",
+              "        pm.expect(transaction.type).to.be.a('string');",
+              "        pm.expect(transaction.amount).to.be.a('number');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/{{fromAccountId}}/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "{{fromAccountId}}",
+            "transactions"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 Create Savings Account (Setup).",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('toAccountId')) {",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/createAccount?customerId={{customerId}}&newAccountType=1&fromAccountId={{fromAccountId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "createAccount"
+          ],
+          "query": [
+            {
+              "key": "customerId",
+              "value": "{{customerId}}"
+            },
+            {
+              "key": "newAccountType",
+              "value": "1"
+            },
+            {
+              "key": "fromAccountId",
+              "value": "{{fromAccountId}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 Capture Starting Balances",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('toAccountId', '');",
+              "pm.environment.set('fromBalanceBefore', '');",
+              "pm.environment.set('toBalanceBefore', '');",
+              "",
+              "pm.test('Returns both verified accounts and saves their starting balances', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "",
+              "    const accounts = pm.response.json();",
+              "    const customerId = Number(pm.environment.get('customerId'));",
+              "    const fromAccountId = Number(pm.environment.get('fromAccountId'));",
+              "",
+              "    pm.expect(accounts).to.be.an('array');",
+              "",
+              "    const fromAccount = accounts.find(account => account.id === fromAccountId);",
+              "    pm.expect(fromAccount, 'Original Checking account').to.exist;",
+              "",
+              "    const toAccount = accounts.find(",
+              "        account => account.type === 'SAVINGS' && account.id !== fromAccountId",
+              "    );",
+              "    pm.expect(toAccount, 'Separate Savings account').to.exist;",
+              "",
+              "    [fromAccount, toAccount].forEach(function (account) {",
+              "        pm.expect(account.customerId).to.equal(customerId);",
+              "        pm.expect(account.balance).to.be.a('number');",
+              "    });",
+              "",
+              "    pm.environment.set('toAccountId', String(toAccount.id));",
+              "    pm.environment.set('fromBalanceBefore', String(fromAccount.balance));",
+              "    pm.environment.set('toBalanceBefore', String(toAccount.balance));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/customers/{{customerId}}/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "customers",
+            "{{customerId}}",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 Transfer Funds",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const from = pm.environment.get('fromAccountId');",
+              "const to = pm.environment.get('toAccountId');",
+              "const amount = Number(pm.environment.get('transferAmount'));",
+              "const balance = pm.environment.get('fromBalanceBefore');",
+              "",
+              "if (!from || !to || from === to || !balance || !(amount > 0 && amount <= Number(balance))) {",
+              "    console.warn('Transfer skipped: check the account IDs, starting balance, and amount.');",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Transfer returns HTTP 200 in under 3 seconds', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "",
+              "pm.test('Transfer response identifies both accounts', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const message = pm.response.text();",
+              "",
+              "    pm.expect(message).to.include(pm.environment.get('fromAccountId'));",
+              "    pm.expect(message).to.include(pm.environment.get('toAccountId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfer?fromAccountId={{fromAccountId}}&toAccountId={{toAccountId}}&amount={{transferAmount}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfer"
+          ],
+          "query": [
+            {
+              "key": "fromAccountId",
+              "value": "{{fromAccountId}}"
+            },
+            {
+              "key": "toAccountId",
+              "value": "{{toAccountId}}"
+            },
+            {
+              "key": "amount",
+              "value": "{{transferAmount}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 Verify Final Balances",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Final balances return HTTP 200 in under 3 seconds', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "",
+              "pm.test('Checking decreases and Savings increases by the transfer amount', function () {",
+              "    pm.response.to.have.status(200);",
+              "",
+              "    const accounts = pm.response.json();",
+              "    pm.expect(accounts).to.be.an('array');",
+              "",
+              "    const from = accounts.find(",
+              "        account => account.id === Number(pm.environment.get('fromAccountId'))",
+              "    );",
+              "    const to = accounts.find(",
+              "        account => account.id === Number(pm.environment.get('toAccountId'))",
+              "    );",
+              "",
+              "    pm.expect(from, 'Checking account').to.exist;",
+              "    pm.expect(to, 'Savings account').to.exist;",
+              "    pm.expect(from.balance).to.be.a('number');",
+              "    pm.expect(to.balance).to.be.a('number');",
+              "",
+              "    const fromBefore = pm.environment.get('fromBalanceBefore');",
+              "    const toBefore = pm.environment.get('toBalanceBefore');",
+              "    pm.expect(fromBefore, 'Saved Checking balance').to.be.a('string').and.not.be.empty;",
+              "    pm.expect(toBefore, 'Saved Savings balance').to.be.a('string').and.not.be.empty;",
+              "",
+              "    const cents = value => Math.round(Number(value) * 100);",
+              "    const amount = cents(pm.environment.get('transferAmount'));",
+              "",
+              "    pm.expect(cents(from.balance), 'Checking balance').to.equal(cents(fromBefore) - amount);",
+              "    pm.expect(cents(to.balance), 'Savings balance').to.equal(cents(toBefore) + amount);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/customers/{{customerId}}/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "customers",
+            "{{customerId}}",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
